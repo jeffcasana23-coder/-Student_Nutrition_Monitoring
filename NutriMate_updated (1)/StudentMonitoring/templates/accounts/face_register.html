@@ -1,0 +1,47 @@
+{% extends 'base_app.html' %}
+{% load static %}
+{% block title %}Face Register - NutriMate{% endblock %}
+
+{% block app_content %}
+<span class="eyebrow"><i class="bi bi-camera"></i> Account</span>
+<h2 class="fw-800 mt-3 mb-1">Register face login</h2>
+<p class="text-muted-2 mb-4">Capture a few images from different angles for better accuracy.</p>
+
+<div class="card-panel card-panel-pad" style="max-width: 560px;">
+    <form method="post" id="faceRegisterForm">
+        {% csrf_token %}
+        <div class="text-center mb-3">
+            <video id="webcam" autoplay playsinline class="rounded-3" style="max-width:100%; max-height:320px; background:#000;"></video>
+        </div>
+        <p class="small text-muted-2">Captures: <span id="captureCount" class="fw-bold text-body">0</span> &middot; at least 1 needed, more angles improve accuracy (up to 5)</p>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-brand flex-fill" id="captureBtn">
+                <i class="bi bi-camera-fill me-1"></i>Add Capture
+            </button>
+            <button type="submit" class="btn btn-brand flex-fill" id="submitBtn" disabled>Save Face Profile</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/webcam.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async function() {
+    const video = document.getElementById('webcam');
+    const form = document.getElementById('faceRegisterForm');
+    const countEl = document.getElementById('captureCount');
+    const submitBtn = document.getElementById('submitBtn');
+    let stream = null;
+    let count = 0;
+    try { stream = await startWebcam(video); } catch (e) { showToast('Webcam required.', 'warning'); }
+    document.getElementById('captureBtn').addEventListener('click', function() {
+        if (!stream || count >= 5) return;
+        appendCapture(form, captureFrame(video));
+        count++;
+        countEl.textContent = count;
+        submitBtn.disabled = count < 1;
+    });
+});
+</script>
+{% endblock %}

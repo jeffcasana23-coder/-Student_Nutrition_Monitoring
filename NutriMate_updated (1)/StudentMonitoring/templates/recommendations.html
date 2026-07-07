@@ -1,0 +1,209 @@
+{% extends 'base_app.html' %}
+{% block title %}Dietary Recommendations - NutriMate{% endblock %}
+
+{% block app_content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+    <div>
+        <span class="eyebrow"><i class="bi bi-lightbulb"></i> Health &amp; Nutrition</span>
+        <h2 class="fw-800 mt-3 mb-0">Dietary Recommendations</h2>
+    </div>
+</div>
+
+<div class="card-panel card-panel-pad mt-4 mb-4 d-flex flex-row align-items-center gap-2" style="border-left: 4px solid #3b82f6;">
+    <i class="bi bi-info-circle fs-5" style="color:#3b82f6;"></i>
+    <span class="text-muted-2">Personalized recommendations based on your profile, BMI, and recent nutrition intake.</span>
+</div>
+
+<div class="card-panel card-panel-pad mt-4 mb-4">
+    <h3 class="section-title mb-3"><i class="bi bi-sliders me-1"></i> Step 1 — Review Your Health Data</h3>
+    <p class="text-muted-2 small mb-3">Your personalized plan is built from your profile, BMI, and today's food log. Review the data below, then generate your recommendations.</p>
+    <div class="transparency-grid mb-4">
+        <div class="transparency-item">
+            <div class="label">Height</div>
+            <div class="value">{{ profile.height_cm }} cm</div>
+        </div>
+        <div class="transparency-item">
+            <div class="label">Weight</div>
+            <div class="value">{{ profile.weight_kg }} kg</div>
+        </div>
+        <div class="transparency-item">
+            <div class="label">BMI</div>
+            <div class="value">{{ profile.bmi|floatformat:1 }} <span class="small fw-normal text-muted-2">({{ profile.bmi_category }})</span></div>
+        </div>
+        <div class="transparency-item">
+            <div class="label">Activity</div>
+            <div class="value">{{ profile.get_activity_level_display }}</div>
+        </div>
+        <div class="transparency-item">
+            <div class="label">Calories Today</div>
+            <div class="value">{{ daily_record.total_calories }} / {{ profile.daily_calorie_goal }} kcal</div>
+        </div>
+        <div class="transparency-item">
+            <div class="label">Protein Today</div>
+            <div class="value">{{ daily_record.protein_g|floatformat:0 }}g</div>
+        </div>
+        <div class="transparency-item">
+            <div class="label">Water Today</div>
+            <div class="value">{{ daily_record.water_ml }} ml</div>
+        </div>
+        <div class="transparency-item">
+            <div class="label">Meals Logged</div>
+            <div class="value">{{ daily_record.meal_count }}</div>
+        </div>
+        {% if latest_health %}
+        <div class="transparency-item">
+            <div class="label">Steps (Device)</div>
+            <div class="value">{{ latest_health.steps|default:"—" }}</div>
+        </div>
+        {% endif %}
+    </div>
+
+    <h4 class="section-title mb-2" style="font-size:.95rem;">Today's Food Log</h4>
+    {% for meal in todays_meals %}
+    <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;">
+        <span class="text-muted-2">{{ meal.get_meal_type_display }}: <strong class="text-body">{{ meal.food_name }}</strong></span>
+        <strong>{{ meal.calories }} kcal</strong>
+    </div>
+    {% empty %}
+    <p class="text-muted-2 small mb-0">No meals logged today. <a href="{% url 'nutrition_tracking' %}">Log meals first</a> for more accurate recommendations.</p>
+    {% endfor %}
+
+    <div class="mt-4 pt-3 border-top" style="border-color: var(--border) !important;">
+        <h3 class="section-title mb-2"><i class="bi bi-arrow-repeat me-1"></i> Step 2 — Generate Recommendations</h3>
+        <p class="text-muted-2 small mb-3">When your data looks correct, generate a plan based on the inputs above.</p>
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-brand btn-icon-gap">
+                <i class="bi bi-arrow-repeat"></i> {% if has_plan %}Regenerate Plan{% else %}Generate My Plan{% endif %}
+            </button>
+        </form>
+    </div>
+</div>
+
+{% if has_plan %}
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <div class="card-panel card-panel-pad mb-4">
+            <h3 class="section-title mb-3">Current Recommendations</h3>
+            {% for item in advice_items %}
+            <div class="d-flex justify-content-between align-items-start py-3 border-bottom" style="border-color: var(--border) !important;">
+                <div>
+                    <strong>{{ item.title }}</strong>
+                    <p class="text-muted-2 small mb-0">{{ item.description }}</p>
+                </div>
+                <span class="pill-badge
+                    {% if item.priority == 'high' %}status-danger
+                    {% elif item.priority == 'medium' %}status-warning
+                    {% elif item.priority == 'low' %}status-info
+                    {% else %}status-muted{% endif %} ms-2 text-nowrap">
+                    {{ item.get_priority_display }}
+                </span>
+            </div>
+            {% empty %}
+            <p class="text-muted-2 mb-0">No advice items yet. Generate a new plan.</p>
+            {% endfor %}
+        </div>
+
+        {% if master and master.meal_plan %}
+        <div class="card-panel card-panel-pad">
+            <h3 class="section-title mb-3">Recommended Meal Plan</h3>
+            {% for meal_key, meal in master.meal_plan.items %}
+            <p class="fw-bold text-capitalize mb-1 mt-3">{{ meal_key }} <span class="text-muted-2 fw-normal">({{ meal.calories }} kcal)</span></p>
+            <ul class="mb-0">
+                {% for item in meal.items %}
+                <li>{{ item.name }} <span class="text-muted-2 small">({{ item.group }})</span></li>
+                {% endfor %}
+            </ul>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="card-panel card-panel-pad mt-4">
+            <h3 class="section-title mb-3"><i class="bi bi-person-badge me-1"></i>Notes from Your Guidance Counselor</h3>
+            {% for note in counselor_notes %}
+            <div class="py-3 border-bottom" style="border-color: var(--border) !important;">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-1">
+                    <strong>{{ note.title }}</strong>
+                    <span class="small text-muted-2">{{ note.created_at|date:"M d, Y" }}</span>
+                </div>
+                <p class="text-muted-2 small mb-1">{{ note.content }}</p>
+                <p class="small text-muted-2 mb-0">— {{ note.counselor.user.get_full_name }}</p>
+            </div>
+            {% empty %}
+            <p class="text-muted-2 mb-0">Your guidance counselor hasn't shared any notes yet.</p>
+            {% endfor %}
+        </div>
+
+        <div class="card-panel card-panel-pad mt-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="section-title mb-0"><i class="bi bi-calendar-event me-1"></i>Upcoming Consultation Schedule</h3>
+                <a href="{% url 'student_schedule' %}" class="btn btn-sm btn-outline-brand">View Full Schedule</a>
+            </div>
+            {% for c in upcoming_consultations %}
+            <div class="py-3 border-bottom" style="border-color: var(--border) !important;">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-1">
+                    <strong>{{ c.scheduled_at|date:"M d, Y — g:i A" }}</strong>
+                    <span class="pill-badge status-info">{{ c.duration_minutes }} min</span>
+                </div>
+                <p class="text-muted-2 small mb-0">{{ c.topic|default:"General consultation" }} with {{ c.counselor.user.get_full_name }}</p>
+            </div>
+            {% empty %}
+            <p class="text-muted-2 mb-0">No consultations scheduled right now.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-lg-4 mb-4">
+        <div class="card-panel card-panel-pad mb-4">
+            <h3 class="section-title mb-3">Nutrition Goals</h3>
+            <div class="mb-3">
+                <label class="field-label">Daily Calorie Goal</label>
+                <div class="progress" style="height: 24px;">
+                    <div class="progress-bar d-flex align-items-center justify-content-center" role="progressbar" style="width: {{ calorie_pct }}%;">
+                        {{ daily_record.total_calories }} / {{ master.calorie_target|default:"—" }} kcal
+                    </div>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="field-label">Protein Goal</label>
+                <div class="progress" style="height: 24px;">
+                    <div class="progress-bar d-flex align-items-center justify-content-center" style="width: {{ protein_pct }}%; background-color:#3b82f6;" role="progressbar">
+                        {{ daily_record.protein_g|floatformat:0 }}g / {{ master.protein_target_g|floatformat:0|default:"—" }}g
+                    </div>
+                </div>
+            </div>
+            <div class="mb-2">
+                <label class="field-label">Water Intake</label>
+                <div class="progress" style="height: 24px;">
+                    <div class="progress-bar d-flex align-items-center justify-content-center" style="width: {{ water_pct }}%; background-color:#38bdf8;" role="progressbar">
+                        {{ daily_record.water_ml }} / {{ master.water_target_ml|default:"—" }} ml
+                    </div>
+                </div>
+            </div>
+            {% if master.exercise_minutes %}
+            <p class="small text-muted-2 mb-0 mt-3">
+                <i class="bi bi-bicycle me-1"></i>
+                Target exercise: {{ master.exercise_minutes }} min/day
+            </p>
+            {% endif %}
+        </div>
+
+        <div class="card-panel card-panel-pad">
+            <h3 class="section-title mb-3">Plan Details</h3>
+            {% if master %}
+            <p class="small text-muted-2 mb-1"><strong class="text-body">Source:</strong> {{ master.get_source_display }}</p>
+            <p class="small text-muted-2 mb-1"><strong class="text-body">Generated:</strong> {{ master.generated_at|date:"M d, Y g:i A" }}</p>
+            <p class="small text-muted-2 mb-0"><strong class="text-body">BMI category used:</strong> {{ master.input_features.bmi_category|default:"—" }}</p>
+            {% else %}
+            <p class="small text-muted-2 mb-0">Generate a plan to see details.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card-panel card-panel-pad empty-state">
+    <i class="bi bi-lightbulb fs-1 d-block mb-2"></i>
+    <p class="mb-0">Review your health data above, then click <strong>Generate My Plan</strong> to see personalized recommendations.</p>
+</div>
+{% endif %}
+{% endblock %}

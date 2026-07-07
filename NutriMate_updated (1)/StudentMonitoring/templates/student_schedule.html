@@ -1,0 +1,166 @@
+{% extends 'base_app.html' %}
+{% block title %}My Schedule - NutriMate{% endblock %}
+
+{% block app_content %}
+<span class="eyebrow"><i class="bi bi-calendar-event"></i> Schedule &amp; Reminders</span>
+<h2 class="fw-800 mt-3 mb-1">My Schedule</h2>
+<p class="text-muted-2 mb-4">Counselor consultations and your personal meal, workout, and activity reminders.</p>
+
+<div class="row">
+    <div class="col-lg-5 mb-4">
+        <div class="card-panel card-panel-pad">
+            <h3 class="section-title mb-3"><i class="bi bi-plus-circle me-1 brand-text"></i> Create Personal Schedule</h3>
+            <p class="text-muted-2 small mb-3">Set reminders for meals, workouts, water, or any activity. You'll get a notification before it starts.</p>
+            {% if schedule_form.errors %}
+            <div class="alert alert-danger small mb-3">
+                {% for field in schedule_form %}
+                    {% for error in field.errors %}<div>{{ field.label }}: {{ error }}</div>{% endfor %}
+                {% endfor %}
+                {% for error in schedule_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+            </div>
+            {% endif %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_schedule">
+                <div class="mb-3">
+                    <label class="field-label">Title</label>
+                    {{ schedule_form.title }}
+                </div>
+                <div class="mb-3">
+                    <label class="field-label">Activity Type</label>
+                    {{ schedule_form.activity_type }}
+                </div>
+                <div class="mb-3">
+                    <label class="field-label">Date &amp; Time</label>
+                    {{ schedule_form.scheduled_at }}
+                </div>
+                <div class="mb-3">
+                    <label class="field-label">Remind me (minutes before)</label>
+                    {{ schedule_form.reminder_minutes_before }}
+                </div>
+                <div class="mb-3">
+                    <label class="field-label">Notes</label>
+                    {{ schedule_form.notes }}
+                </div>
+                <button type="submit" class="btn btn-brand w-100">Add to Schedule</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7 mb-4">
+        <div class="card-panel">
+            <div class="card-panel-pad pb-0"><h3 class="section-title">My Upcoming Activities</h3></div>
+            <div class="table-responsive">
+                <table class="table-modern">
+                    <thead><tr><th>When</th><th>Activity</th><th>Type</th><th></th></tr></thead>
+                    <tbody>
+                        {% for item in personal_schedule %}
+                        <tr>
+                            <td>{{ item.scheduled_at|date:"M d — g:i A" }}</td>
+                            <td><strong>{{ item.title }}</strong>{% if item.notes %}<div class="small text-muted-2">{{ item.notes }}</div>{% endif %}</td>
+                            <td><span class="pill-badge status-info">{{ item.get_activity_type_display }}</span></td>
+                            <td class="text-nowrap">
+                                <form method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="complete_schedule">
+                                    <input type="hidden" name="schedule_id" value="{{ item.pk }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-brand">Done</button>
+                                </form>
+                                <form method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_schedule">
+                                    <input type="hidden" name="schedule_id" value="{{ item.pk }}">
+                                    <button type="submit" class="btn btn-sm btn-ghost text-danger">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-muted-2 text-center py-4">No personal schedules yet. Create one to get reminded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-7 mb-4">
+        <div class="card-panel">
+            <div class="card-panel-pad pb-0"><h3 class="section-title">Upcoming Consultations</h3></div>
+            <div class="table-responsive">
+                <table class="table-modern">
+                    <thead><tr><th>When</th><th>Counselor</th><th>Topic</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for c in upcoming_consultations %}
+                        <tr>
+                            <td>{{ c.scheduled_at|date:"M d, Y — g:i A" }}</td>
+                            <td>{{ c.counselor.user.get_full_name }}</td>
+                            <td>{{ c.topic|default:"General consultation" }}</td>
+                            <td><span class="pill-badge status-info">{{ c.get_status_display }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-muted-2 text-center py-4">No upcoming consultations scheduled.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card-panel card-panel-pad mt-4">
+            <h3 class="section-title mb-3">Respond to a Consultation</h3>
+            <p class="text-muted-2 small">Confirm your attendance or send a message to your counselor. They will be notified.</p>
+            {% for c in upcoming_consultations %}
+            <div class="border rounded-3 p-3 mb-3" style="border-color: var(--border) !important;">
+                <strong>{{ c.scheduled_at|date:"M d, Y at g:i A" }}</strong>
+                <span class="text-muted-2 small"> — {{ c.topic|default:"Consultation" }}</span>
+                {% if c.student_response %}
+                <p class="small text-muted-2 mt-2 mb-0"><i class="bi bi-check-circle text-success"></i> You responded: {{ c.student_response }}</p>
+                {% else %}
+                <form method="post" class="mt-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="respond_consultation">
+                    <input type="hidden" name="consultation_id" value="{{ c.pk }}">
+                    {{ response_form.response }}
+                    <button type="submit" class="btn btn-sm btn-brand mt-2">Send Response</button>
+                </form>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p class="text-muted-2 mb-0">No consultations to respond to right now.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-lg-5 mb-4">
+        <div class="card-panel">
+            <div class="card-panel-pad pb-0"><h3 class="section-title">Past Activity</h3></div>
+            <div class="table-responsive">
+                <table class="table-modern">
+                    <thead><tr><th>When</th><th>Item</th><th></th></tr></thead>
+                    <tbody>
+                        {% for c in past_consultations %}
+                        <tr>
+                            <td>{{ c.scheduled_at|date:"M d, Y" }}</td>
+                            <td>Consultation — {{ c.counselor.user.get_full_name }}</td>
+                            <td><span class="pill-badge status-muted">{{ c.get_status_display }}</span></td>
+                        </tr>
+                        {% endfor %}
+                        {% for item in past_schedule %}
+                        <tr>
+                            <td>{{ item.scheduled_at|date:"M d, Y" }}</td>
+                            <td>{{ item.title }}</td>
+                            <td>{% if item.is_completed %}<span class="pill-badge status-normal">Done</span>{% else %}<span class="pill-badge status-muted">Past</span>{% endif %}</td>
+                        </tr>
+                        {% empty %}
+                        {% if not past_consultations %}
+                        <tr><td colspan="3" class="text-muted-2 text-center py-4">No past activity yet.</td></tr>
+                        {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

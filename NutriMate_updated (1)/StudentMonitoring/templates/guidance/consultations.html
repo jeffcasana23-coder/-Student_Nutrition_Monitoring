@@ -1,0 +1,78 @@
+{% extends 'base_app.html' %}
+{% block title %}Consultations - NutriMate{% endblock %}
+
+{% block app_content %}
+<span class="eyebrow"><i class="bi bi-calendar-event"></i> Guidance</span>
+<h2 class="fw-800 mt-3 mb-4">Consultations</h2>
+
+<div class="row">
+    <div class="col-lg-5 mb-4">
+        <div class="card-panel card-panel-pad">
+            <h3 class="section-title mb-3">
+                {% if editing_consultation %}Edit / Reschedule Consultation{% else %}Schedule Consultation{% endif %}
+            </h3>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_consultation">
+                {% if editing_consultation %}
+                <input type="hidden" name="consultation_id" value="{{ editing_consultation.pk }}">
+                {% endif %}
+                {% for field in form %}
+                <div class="mb-3">
+                    <label class="field-label">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-brand w-100">
+                    {% if editing_consultation %}Save Changes{% else %}Schedule{% endif %}
+                </button>
+                {% if editing_consultation %}
+                <a href="{% url 'guidance:consultations' %}" class="btn btn-ghost w-100 mt-2">Cancel Editing</a>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-7 mb-4">
+        <div class="card-panel">
+            <div class="card-panel-pad pb-0"><h3 class="section-title">All Consultations</h3></div>
+            <div class="table-responsive">
+                <table class="table-modern">
+                    <thead><tr><th>Student</th><th>When</th><th>Topic</th><th>Status</th><th>Student Response</th><th></th></tr></thead>
+                    <tbody>
+                        {% for c in consultations %}
+                        <tr>
+                            <td>{{ c.student.user.get_full_name }}</td>
+                            <td>{{ c.scheduled_at|date:"M d, Y g:i A" }}</td>
+                            <td>{{ c.topic|default:"—" }}</td>
+                            <td><span class="pill-badge status-{{ c.status|default:'muted' }}">{{ c.get_status_display }}</span></td>
+                            <td>
+                                {% if c.student_response %}
+                                <span class="small">{{ c.student_response|truncatechars:80 }}</span>
+                                <span class="text-muted-2 d-block" style="font-size:0.75rem;">{{ c.student_responded_at|date:"M d, g:i A" }}</span>
+                                {% else %}
+                                <span class="text-muted-2 small">Awaiting response</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-nowrap">
+                                <a href="?edit={{ c.pk }}" class="btn btn-sm btn-outline-brand">Edit</a>
+                                {% if c.status != 'cancelled' %}
+                                <form method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="cancel_consultation">
+                                    <input type="hidden" name="consultation_id" value="{{ c.pk }}">
+                                    <button type="submit" class="btn btn-sm btn-ghost text-danger">Cancel</button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-muted-2 text-center py-4">No consultations yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

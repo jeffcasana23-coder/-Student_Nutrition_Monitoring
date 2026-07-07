@@ -1,0 +1,6 @@
+{% if color == 'warning' %}{% with hex='#f59e0b' %}{% include 'partials/_stat_card_inner.html' %}{% endwith %}
+{% elif color == 'danger' %}{% with hex='#ef4444' %}{% include 'partials/_stat_card_inner.html' %}{% endwith %}
+{% elif color == 'info' %}{% with hex='#3b82f6' %}{% include 'partials/_stat_card_inner.html' %}{% endwith %}
+{% elif color == 'secondary' %}{% with hex='#64748b' %}{% include 'partials/_stat_card_inner.html' %}{% endwith %}
+{% else %}{% with hex='#22c55e' %}{% include 'partials/_stat_card_inner.html' %}{% endwith %}
+{% endif %}

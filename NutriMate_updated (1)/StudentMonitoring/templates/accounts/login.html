@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Login - NutriMate{% endblock %}
+{% block footer %}{% endblock %}
+{% block extra_head %}{{ form.media }}{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+    <div class="auth-visual d-none d-md-flex">
+        <span class="eyebrow auth-visual-eyebrow">
+            <i class="bi bi-heart-pulse"></i> Student Nutrition Platform
+        </span>
+        <h1 class="auth-visual-title mt-4 mb-3">
+            Welcome back to <span class="brand-text">NutriMate</span>
+        </h1>
+        <p class="auth-visual-text mb-5">
+            Track your health, log meals, and get personalized nutrition recommendations — all in one place.
+        </p>
+        <div class="d-flex gap-5">
+            <div>
+                <div class="stat-mini">K-12</div>
+                <div class="small auth-visual-muted">DepEd aligned</div>
+            </div>
+            <div>
+                <div class="stat-mini">3</div>
+                <div class="small auth-visual-muted">User roles</div>
+            </div>
+            <div>
+                <div class="stat-mini">24/7</div>
+                <div class="small auth-visual-muted">Tracking</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="auth-form-side">
+        <div class="auth-form-card auth-form-card--elevated">
+            <div class="auth-form-header mb-4">
+                <h3 class="fw-800 mb-1">Sign in to your account</h3>
+                <p class="text-muted-2 mb-0">Enter your credentials to continue.</p>
+            </div>
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors.0 }}</div>
+            {% endif %}
+
+            <form method="post" novalidate autocomplete="off">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="id_username" class="field-label">Username</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="mb-3">
+                    <label for="id_password" class="field-label">Password</label>
+                    <div class="password-field-wrap">
+                        {{ form.password }}
+                        <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    {% if form.password.errors %}<div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="mb-3 form-check">
+                    {{ form.remember_me }}
+                    <label class="form-check-label small" for="id_remember_me">Remember me</label>
+                </div>
+                {% if form.captcha %}
+                <div class="mb-3">
+                    <div class="recaptcha-wrapper">
+                        {{ form.captcha }}
+                    </div>
+                    {% if form.captcha.errors %}<div class="text-danger small mt-2 text-center">{{ form.captcha.errors.0 }}</div>{% endif %}
+                </div>
+                {% endif %}
+                <button type="submit" class="btn btn-brand w-100 btn-icon-gap justify-content-center">
+                    Sign In <i class="bi bi-arrow-right"></i>
+                </button>
+            </form>
+
+            <div class="divider-label">or</div>
+
+            <a href="{% url 'accounts:face_login' %}" class="btn btn-outline-brand w-100 btn-icon-gap justify-content-center mb-2">
+                <i class="bi bi-camera"></i> Face Login
+            </a>
+            <p class="text-center small mb-3">
+                <a href="{% url 'accounts:password_reset' %}">Forgot password?</a>
+            </p>
+            <p class="text-center small text-muted-2 mb-0">
+                Don't have an account? <a href="{% url 'accounts:register' %}" class="fw-bold">Register here</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', initPasswordToggles);
+</script>
+{% endblock %}

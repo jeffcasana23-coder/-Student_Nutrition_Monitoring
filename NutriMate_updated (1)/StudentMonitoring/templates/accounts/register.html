@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Register - NutriMate{% endblock %}
+{% block footer %}{% endblock %}
+{% block extra_head %}{{ form.media }}{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+    <div class="auth-visual d-none d-md-flex">
+        <span class="eyebrow auth-visual-eyebrow">
+            <i class="bi bi-person-plus"></i> Create your account
+        </span>
+        <h1 class="auth-visual-title mt-4 mb-3">
+            Join <span class="brand-text">NutriMate</span> today
+        </h1>
+        <p class="auth-visual-text mb-4">
+            Set up your student profile in a couple of minutes and get a personalized BMI reading
+            and nutrition plan right away.
+        </p>
+        <div class="role-toggle-note auth-visual-note">
+            <i class="bi bi-info-circle"></i> Counselor and admin accounts are created by your school administrator.
+        </div>
+    </div>
+
+    <div class="auth-form-side">
+        <div class="auth-form-card auth-form-card--elevated" style="max-width:480px;">
+            <div class="auth-form-header mb-4">
+                <h3 class="fw-800 mb-1">Create your account</h3>
+                <p class="text-muted-2 mb-0">This creates a <strong>student</strong> account.</p>
+            </div>
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors.0 }}</div>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                {% for field in form %}
+                    {% if field.name == 'terms_agreed' %}
+                    {% elif field.name == 'captcha' %}
+                        <div class="mb-4">
+                            <div class="recaptcha-wrapper">
+                                {{ field }}
+                            </div>
+                            {% if field.errors %}<div class="text-danger small mt-2 text-center">{{ field.errors.0 }}</div>{% endif %}
+                        </div>
+                    {% elif field.name == 'password1' or field.name == 'password2' %}
+                        <div class="mb-3">
+                            <label for="{{ field.id_for_label }}" class="field-label">{{ field.label }}</label>
+                            <div class="password-field-wrap">
+                                {{ field }}
+                                <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}
+                            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                        </div>
+                    {% else %}
+                        <div class="mb-3">
+                            <label for="{{ field.id_for_label }}" class="field-label">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}
+                            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+
+                <div class="mb-4">
+                    <h5 class="mb-3 fw-bold">Data Privacy Act</h5>
+                    <div class="privacy-act-panel">
+                        {% include 'partials/data_privacy_act.html' %}
+                    </div>
+
+                    {% with field=form.terms_agreed %}
+                    <div class="privacy-agree-check">
+                        {{ field }}
+                        <label class="form-check-label" for="{{ field.id_for_label }}">
+                            <strong>I agree to the Data Privacy Act of 2012 (RA 10173)</strong>
+                            and consent to the processing of my personal data.
+                        </label>
+                    </div>
+                    {% if field.errors %}<div class="text-danger small mt-2">{{ field.errors.0 }}</div>{% endif %}
+                    {% endwith %}
+                </div>
+
+                <button type="submit" class="btn btn-brand w-100 btn-icon-gap justify-content-center">
+                    Create Account <i class="bi bi-arrow-right"></i>
+                </button>
+            </form>
+            <p class="text-center small text-muted-2 mt-4 mb-0">
+                Already have an account? <a href="{% url 'accounts:login' %}" class="fw-bold">Login here</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', initPasswordToggles);
+</script>
+{% endblock %}

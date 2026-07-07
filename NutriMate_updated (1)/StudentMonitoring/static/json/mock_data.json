@@ -1,0 +1,38 @@
+{
+  "students": [
+    {
+      "id": 1,
+      "name": "John Doe",
+      "age": 20,
+      "height": 175,
+      "weight": 70,
+      "bmi": 22.86,
+      "category": "Normal",
+      "conditions": "None",
+      "nutrition": [
+        { "date": "2024-04-01", "calories": 800, "meals": 2 },
+        { "date": "2024-04-02", "calories": 750, "meals": 2 }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Jane Smith",
+      "age": 22,
+      "height": 165,
+      "weight": 60,
+      "bmi": 22.04,
+      "category": "Normal",
+      "conditions": "Vegetarian",
+      "nutrition": [
+        { "date": "2024-04-01", "calories": 700, "meals": 2 },
+        { "date": "2024-04-02", "calories": 650, "meals": 2 }
+      ]
+    }
+  ],
+  "recommendations": [
+    "Increase protein intake",
+    "Add more vegetables to meals",
+    "Reduce sugar consumption",
+    "Stay hydrated"
+  ]
+}

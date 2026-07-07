@@ -1,0 +1,130 @@
+{% extends 'base_app.html' %}
+{% load health_badges %}
+{% block title %}{{ student.user.get_full_name }} - NutriMate{% endblock %}
+
+{% block app_content %}
+<p class="small mb-2"><a href="{% url 'guidance:students' %}">&larr; Students</a></p>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+    <div class="d-flex align-items-center gap-2">
+        <div class="avatar-circle">{{ student.user.get_full_name|default:student.user.username|first|upper }}</div>
+        <h2 class="fw-800 mb-0">{{ student.user.get_full_name }}</h2>
+    </div>
+    <a href="{% url 'guidance:write_note' student.pk %}" class="btn btn-brand btn-icon-gap">
+        <i class="bi bi-pencil"></i> Write Guidance Note
+    </a>
+</div>
+
+{% if alerts %}
+<div class="card-panel card-panel-pad mt-3 mb-0" style="border-left: 4px solid #f59e0b;">
+    {% for alert in alerts %}<div class="text-muted-2">{{ alert.message }}</div>{% endfor %}
+</div>
+{% endif %}
+
+<div class="row mt-4">
+    <div class="col-lg-4 mb-4">
+        <div class="card-panel card-panel-pad h-100">
+            <h3 class="section-title mb-3">Health Profile</h3>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2">Height</span><strong>{{ student.height_cm }} cm</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2">Weight</span><strong>{{ student.weight_kg }} kg</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2">BMI</span><strong>{{ student.bmi|floatformat:2 }} ({{ student.bmi_category }})</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2">Activity</span><strong>{{ student.get_activity_level_display }}</strong></div>
+            <div class="py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2 small d-block">Conditions</span>{{ student.health_conditions|default:"None" }}</div>
+            <div class="py-2"><span class="text-muted-2 small d-block">Allergies</span>{{ student.allergies|default:"None" }}</div>
+        </div>
+    </div>
+    <div class="col-lg-8 mb-4">
+        <div class="card-panel card-panel-pad h-100">
+            <h3 class="section-title mb-3">BMI Trend</h3>
+            <div class="chart-wrap sm"><canvas id="bmiChart"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card-panel card-panel-pad h-100">
+            <h3 class="section-title mb-2">Today's Nutrition</h3>
+            <p class="text-muted-2">{{ daily_record.total_calories }} kcal &middot; {{ daily_record.meal_count }} meals &middot; {{ daily_record.water_ml }} ml water</p>
+            <h4 class="section-title mb-2" style="font-size:.9rem;">Recent Meals</h4>
+            {% for meal in recent_meals %}
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;">
+                <span class="text-muted-2">{{ meal.logged_at|date:"M d" }} &mdash; {{ meal.get_meal_type_display }}: {{ meal.food_name }}</span>
+                <strong>{{ meal.calories }} kcal</strong>
+            </div>
+            {% empty %}
+            <p class="text-muted-2 mb-0">No meals logged.</p>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="col-lg-6 mb-4">
+        <div class="card-panel card-panel-pad h-100">
+            <h3 class="section-title mb-3">Guidance Notes</h3>
+            {% for note in notes %}
+            <div class="py-2 border-bottom" style="border-color: var(--border) !important;">
+                <strong>{{ note.title }}</strong>
+                <span class="text-muted-2 small d-block">{{ note.created_at|date:"M d, Y" }} &mdash; {{ note.counselor.user.get_full_name }}</span>
+                <p class="small mb-0 mt-1">{{ note.content|truncatewords:30 }}</p>
+            </div>
+            {% empty %}
+            <p class="text-muted-2 mb-0">No guidance notes yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 mb-4">
+        <div class="card-panel">
+            <div class="card-panel-pad pb-0">
+                <h3 class="section-title mb-1">Device Health Records</h3>
+                <p class="text-muted-2 small">
+                    "Live device" readings come from the student's own real Bluetooth hardware; "Simulated"
+                    readings are sample data with no device behind them. Weigh readings against that
+                    distinction the same way you would for the student's own view.
+                </p>
+            </div>
+            <div class="table-responsive">
+                <table class="table-modern">
+                    <thead>
+                        <tr><th>When</th><th>Weight</th><th>Steps</th><th>Heart Rate</th><th>Sleep</th><th>Source</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in health_records %}
+                        <tr>
+                            <td>{{ r.recorded_at|date:"M d, g:i A" }}</td>
+                            <td>{{ r.weight_kg|default:"—" }} kg</td>
+                            <td>{{ r.steps|default:"—" }}</td>
+                            <td>{{ r.heart_rate|default:"—" }}</td>
+                            <td>{{ r.sleep_hours|default:"—" }} hrs</td>
+                            <td><span class="pill-badge {{ r.source|source_badge_class }}">{{ r.source|source_badge_label }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-muted-2 text-center py-4">No device health records yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text-muted');
+    const gridColor = getComputedStyle(document.documentElement).getPropertyValue('--border');
+    new Chart(document.getElementById('bmiChart'), {
+        type: 'line',
+        data: {
+            labels: {{ chart_labels|safe }},
+            datasets: [{ label: 'BMI', data: {{ chart_data|safe }}, borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,.12)', fill: true, tension: 0.35 }]
+        },
+        options: {
+            plugins: { legend: { display: false } },
+            scales: { y: { grid: { color: gridColor }, ticks: { color: textColor } }, x: { grid: { display: false }, ticks: { color: textColor } } }
+        }
+    });
+});
+</script>
+{% endblock %}

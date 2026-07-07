@@ -1,0 +1,113 @@
+{% extends 'base_app.html' %}
+{% block title %}Student Dashboard - NutriMate{% endblock %}
+
+{% block app_content %}
+<span class="eyebrow"><i class="bi bi-grid"></i> Overview</span>
+<h2 class="fw-800 mt-3 mb-1">Welcome back, {{ user.first_name|default:user.username }}!</h2>
+<p class="text-muted-2 mb-4">Here's a summary of your nutrition and health activity.</p>
+
+{% if not user.face_login_enabled %}
+<div class="card-panel card-panel-pad d-flex align-items-center gap-3 mb-4 flex-wrap" style="border-left: 4px solid #22c55e;">
+    <div class="stat-icon mb-0" style="--accent:#22c55e;"><i class="bi bi-camera"></i></div>
+    <div class="flex-grow-1">
+        <strong>Set up Face Login</strong>
+        <span class="text-muted-2">&middot; Register your face once so you can sign in faster next time.</span>
+    </div>
+    <a href="{% url 'accounts:face_register' %}" class="btn btn-sm btn-brand">Enable Now</a>
+</div>
+{% endif %}
+
+<div class="row">
+    {% include 'partials/stat_card.html' with title='BMI' value=profile.bmi|floatformat:2 subtitle=profile.bmi_category icon='activity' color='primary' %}
+    {% include 'partials/stat_card.html' with title="Today's Calories" value=daily_record.total_calories|default:0 subtitle='kcal consumed' icon='fire' color='success' %}
+    {% if latest_health and latest_health.steps %}
+    {% include 'partials/stat_card.html' with title='Steps Today' value=latest_health.steps subtitle='from device sync' icon='watch' color='info' %}
+    {% else %}
+    {% include 'partials/stat_card.html' with title='Recommendations' value=rec_count subtitle='Active tips' icon='lightbulb' color='warning' %}
+    {% endif %}
+</div>
+
+{% if latest_health %}
+<div class="card-panel card-panel-pad d-flex align-items-center gap-3 mb-4 flex-wrap">
+    <div class="stat-icon mb-0" style="--accent:#3b82f6;"><i class="bi bi-bluetooth"></i></div>
+    <div class="flex-grow-1">
+        <strong>Latest device sync</strong>
+        <span class="text-muted-2">
+            &middot; Weight {{ latest_health.weight_kg|default:profile.weight_kg }} kg
+            &middot; Steps {{ latest_health.steps|default:"—" }}
+            &middot; Heart rate {{ latest_health.heart_rate|default:"—" }} bpm
+        </span>
+        <span class="pill-badge status-info ms-1">{{ latest_health.source }}</span>
+    </div>
+    <a href="{% url 'bluetooth:devices' %}" class="btn btn-outline-brand btn-sm">Manage devices</a>
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-lg-7 mb-4">
+        <div class="card-panel card-panel-pad h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="section-title">BMI Trend</h3>
+                <span class="pill-badge status-muted">Last readings</span>
+            </div>
+            <div class="chart-wrap">
+                <canvas id="bmiChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5 mb-4">
+        <div class="card-panel card-panel-pad h-100">
+            <h3 class="section-title mb-3">Health Summary</h3>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;">
+                <span class="text-muted-2">Height</span><strong>{{ profile.height_cm }} cm</strong>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;">
+                <span class="text-muted-2">Weight</span><strong>{{ profile.weight_kg }} kg</strong>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;">
+                <span class="text-muted-2">Ideal Weight</span><strong>{{ profile.ideal_weight_kg|floatformat:1 }} kg</strong>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;">
+                <span class="text-muted-2">Activity Level</span><strong>{{ profile.get_activity_level_display }}</strong>
+            </div>
+            <div class="d-flex justify-content-between py-2">
+                <span class="text-muted-2">Recommendations</span><strong>{{ rec_count }} active</strong>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('bmiChart').getContext('2d');
+    const gridColor = getComputedStyle(document.documentElement).getPropertyValue('--border');
+    const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text-muted');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ chart_labels|safe }},
+            datasets: [{
+                label: 'BMI',
+                data: {{ chart_data|safe }},
+                borderColor: '#22c55e',
+                backgroundColor: 'rgba(34, 197, 94, 0.12)',
+                pointBackgroundColor: '#22c55e',
+                fill: true,
+                tension: 0.35
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: false, grid: { color: gridColor }, ticks: { color: textColor } },
+                x: { grid: { display: false }, ticks: { color: textColor } }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

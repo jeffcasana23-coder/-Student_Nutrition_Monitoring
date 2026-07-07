@@ -1,0 +1,30 @@
+{% extends 'base_app.html' %}
+{% block title %}Health Alerts - NutriMate{% endblock %}
+
+{% block app_content %}
+<span class="eyebrow"><i class="bi bi-exclamation-triangle"></i> Guidance</span>
+<h2 class="fw-800 mt-3 mb-4">Health Alerts</h2>
+
+<div class="card-panel">
+    {% for alert in alerts %}
+    <div class="d-flex justify-content-between align-items-start card-panel-pad border-bottom" style="border-color: var(--border) !important;">
+        <div>
+            <strong>{{ alert.student.user.get_full_name }}</strong>
+            <span class="pill-badge {% if alert.severity == 'critical' %}status-danger{% elif alert.severity == 'high' %}status-warning{% else %}status-muted{% endif %} ms-1">{{ alert.get_severity_display }}</span>
+            <p class="mb-1 mt-1">{{ alert.message }}</p>
+            <small class="text-muted-2">{{ alert.created_at|date:"M d, Y g:i A" }}</small>
+        </div>
+        <form method="post" class="ms-2">
+            {% csrf_token %}
+            <input type="hidden" name="alert_id" value="{{ alert.pk }}">
+            <button type="submit" class="btn btn-outline-brand btn-sm">Resolve</button>
+        </form>
+    </div>
+    {% empty %}
+    <div class="empty-state">
+        <i class="bi bi-check-circle fs-1 d-block"></i>
+        No open health alerts.
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

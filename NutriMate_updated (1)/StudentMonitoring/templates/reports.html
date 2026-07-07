@@ -1,0 +1,287 @@
+{% extends 'base_app.html' %}
+{% block title %}Reports - NutriMate{% endblock %}
+
+{% block app_content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <span class="eyebrow"><i class="bi bi-file-earmark-bar-graph"></i> Reports</span>
+        <h2 class="fw-800 mt-3 mb-0">
+            {% if report_role == 'counselor' %}Counselor Reports
+            {% elif report_role == 'admin' %}System Reports
+            {% else %}Nutrition Reports{% endif %}
+        </h2>
+    </div>
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+        {% if export_students.count > 1 %}
+        <select id="exportStudent" class="form-select form-select-sm" style="width: auto;">
+            {% for s in export_students %}
+            <option value="{{ s.pk }}">{{ s.user.get_full_name|default:s.user.username }}</option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        <a href="{% url 'export_bmi_pdf' %}{% if export_students.count > 1 %}?student_id={{ export_students.first.pk }}{% endif %}"
+           id="pdfExportBtn" class="btn btn-outline-brand btn-sm btn-icon-gap">
+            <i class="bi bi-file-pdf"></i> BMI PDF
+        </a>
+        <a href="{% url 'export_food_log' %}{% if export_students.count > 1 %}?student_id={{ export_students.first.pk }}{% endif %}"
+           id="excelExportBtn" class="btn btn-brand btn-sm btn-icon-gap">
+            <i class="bi bi-file-earmark-spreadsheet"></i> Food Log Excel
+        </a>
+    </div>
+</div>
+
+{% if report_role == 'student' %}
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card-panel card-panel-pad h-100">
+            <h3 class="section-title mb-3">Profile Summary</h3>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2">Name</span><strong>{{ profile.user.get_full_name }}</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2">Age</span><strong>{{ profile.age|default:"—" }} years</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2">Height</span><strong>{{ profile.height_cm }} cm</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2">Weight</span><strong>{{ profile.weight_kg }} kg</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2">BMI</span><strong>{{ profile.bmi|floatformat:2 }} ({{ profile.bmi_category }})</strong></div>
+            <div class="d-flex justify-content-between py-2"><span class="text-muted-2">Conditions</span><strong>{{ profile.health_conditions|default:"None" }}</strong></div>
+        </div>
+    </div>
+    <div class="col-lg-6 mb-4">
+        <div class="card-panel card-panel-pad h-100">
+            <h3 class="section-title mb-3">Weekly Macro Summary</h3>
+            <div class="chart-wrap sm"><canvas id="weeklyChart"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div class="card-panel mb-4">
+    <div class="card-panel-pad pb-0"><h3 class="section-title">BMI History</h3></div>
+    <div class="table-responsive">
+        <table class="table-modern">
+            <thead><tr><th>Date</th><th>Weight</th><th>BMI</th><th>Category</th></tr></thead>
+            <tbody>
+                {% for entry in bmi_history %}
+                <tr>
+                    <td>{{ entry.recorded_at|date:"M d, Y" }}</td>
+                    <td>{{ entry.weight_kg }} kg</td>
+                    <td>{{ entry.bmi|floatformat:2 }}</td>
+                    <td>{{ entry.bmi_category }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-muted-2 text-center py-4">No BMI history recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card-panel mb-4">
+    <div class="card-panel-pad pb-0"><h3 class="section-title">Food Log</h3></div>
+    <div class="table-responsive">
+        <table class="table-modern">
+            <thead><tr><th>Date</th><th>Meal</th><th>Food</th><th>Group</th><th>Calories</th></tr></thead>
+            <tbody>
+                {% for meal in meals %}
+                <tr>
+                    <td>{{ meal.logged_at|date:"M d, Y" }}</td>
+                    <td>{{ meal.get_meal_type_display }}</td>
+                    <td>{{ meal.food_name }}</td>
+                    <td>{{ meal.food_group|default:"—" }}</td>
+                    <td>{{ meal.calories }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-muted-2 text-center py-4">No meals logged.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% elif report_role == 'counselor' %}
+<div class="row mb-2">
+    {% include 'partials/stat_card.html' with title='Assigned Students' value=students.count icon='people' color='primary' %}
+    {% include 'partials/stat_card.html' with title='At Risk' value=at_risk_students.count icon='exclamation-triangle' color='warning' %}
+    {% include 'partials/stat_card.html' with title='Open Alerts' value=alert_count icon='bell' color='danger' %}
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card-panel card-panel-pad h-100">
+            <h3 class="section-title mb-3">Students by BMI Category</h3>
+            <div class="chart-wrap sm"><canvas id="weeklyChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-6 mb-4">
+        <div class="card-panel card-panel-pad h-100">
+            <h3 class="section-title mb-3">Students at Risk</h3>
+            {% for s in at_risk_students %}
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom" style="border-color: var(--border) !important;">
+                <span>{{ s.user.get_full_name }}</span>
+                <span class="pill-badge status-warning">{{ s.bmi_category }}</span>
+            </div>
+            {% empty %}
+            <p class="text-muted-2 mb-0">No at-risk students.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="card-panel mb-4">
+    <div class="card-panel-pad pb-0"><h3 class="section-title">Consultation History</h3></div>
+    <div class="table-responsive">
+        <table class="table-modern">
+            <thead><tr><th>Student</th><th>Date</th><th>Topic</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for c in consultations %}
+                <tr>
+                    <td>{{ c.student.user.get_full_name }}</td>
+                    <td>{{ c.scheduled_at|date:"M d, Y g:i A" }}</td>
+                    <td>{{ c.topic|default:"—" }}</td>
+                    <td>{{ c.get_status_display }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-muted-2 text-center py-4">No consultations recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% else %}
+<div class="row mb-2">
+    {% include 'partials/stat_card.html' with title='Total Users' value=total_users icon='people' color='primary' %}
+    {% include 'partials/stat_card.html' with title='Meals Logged' value=total_meals icon='clipboard-data' color='success' %}
+    {% include 'partials/stat_card.html' with title='Open Alerts' value=open_alerts icon='bell' color='warning' %}
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card-panel card-panel-pad h-100">
+            <h3 class="section-title mb-3">Users by Role</h3>
+            <div class="chart-wrap sm"><canvas id="weeklyChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-6 mb-4">
+        <div class="card-panel card-panel-pad h-100">
+            <h3 class="section-title mb-3">System Statistics</h3>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2">Students</span><strong>{{ user_counts.students }}</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2">Counselors</span><strong>{{ user_counts.counselors }}</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2">Administrators</span><strong>{{ user_counts.admins }}</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2">Consultations</span><strong>{{ total_consultations }}</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2">Login Attempts</span><strong>{{ login_attempts }}</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color: var(--border) !important;"><span class="text-muted-2">Successful Logins</span><strong>{{ successful_logins }}</strong></div>
+            <div class="d-flex justify-content-between py-2"><span class="text-muted-2">Audit Log Entries</span><strong>{{ audit_logs }}</strong></div>
+        </div>
+    </div>
+</div>
+
+<div class="card-panel mb-4">
+    <div class="card-panel-pad pb-0"><h3 class="section-title">Recently Registered Student Accounts</h3></div>
+    <div class="table-responsive">
+        <table class="table-modern">
+            <thead><tr><th>Name</th><th>Username</th><th>Student ID</th><th>Registered</th><th>Counselor</th></tr></thead>
+            <tbody>
+                {% for u in recent_accounts %}
+                <tr>
+                    <td>{{ u.get_full_name|default:u.username }}</td>
+                    <td>{{ u.username }}</td>
+                    <td>{{ u.student_profile.student_id|default:"—" }}</td>
+                    <td>{{ u.date_joined|date:"M d, Y g:i A" }}</td>
+                    <td>{{ u.student_profile.assigned_counselor.user.get_full_name|default:"Unassigned" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-muted-2 text-center py-4">No student accounts yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card-panel mb-4">
+    <div class="card-panel-pad pb-0"><h3 class="section-title">Recent Meal Logs (by Student)</h3></div>
+    <div class="table-responsive">
+        <table class="table-modern">
+            <thead><tr><th>Student</th><th>Date</th><th>Meal</th><th>Food</th><th>Calories</th><th>Source</th></tr></thead>
+            <tbody>
+                {% for meal in recent_meals %}
+                <tr>
+                    <td><strong>{{ meal.student.user.get_full_name }}</strong><div class="small text-muted-2">{{ meal.student.student_id }}</div></td>
+                    <td>{{ meal.logged_at|date:"M d, Y g:i A" }}</td>
+                    <td>{{ meal.get_meal_type_display }}</td>
+                    <td>{{ meal.food_name }}</td>
+                    <td>{{ meal.calories }} kcal</td>
+                    <td><span class="pill-badge status-muted">{{ meal.get_source_display }}</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-muted-2 text-center py-4">No meal logs recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card-panel mb-4">
+    <div class="card-panel-pad pb-0"><h3 class="section-title">All Students</h3></div>
+    <div class="table-responsive">
+        <table class="table-modern">
+            <thead><tr><th>Name</th><th>ID</th><th>BMI</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for s in students %}
+                <tr>
+                    <td>{{ s.user.get_full_name }}</td>
+                    <td>{{ s.student_id|default:"—" }}</td>
+                    <td>{{ s.bmi|floatformat:2 }} ({{ s.bmi_category }})</td>
+                    <td>{% if s.is_at_risk %}<span class="pill-badge status-warning">At Risk</span>{% else %}<span class="pill-badge status-normal">Good</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% if insights %}
+<div class="card-panel card-panel-pad">
+    <h3 class="section-title mb-3">Health Insights</h3>
+    <div class="row">
+        {% for level, text in insights %}
+        <div class="col-md-4 mb-3 text-center">
+            <i class="bi bi-{% if level == 'success' %}check-circle{% elif level == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %} fs-2"
+               style="color: {% if level == 'success' %}#22c55e{% elif level == 'warning' %}#f59e0b{% else %}#3b82f6{% endif %};"></i>
+            <p class="mb-0 mt-2 text-muted-2">{{ text }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const chartEl = document.getElementById('weeklyChart');
+    if (chartEl) {
+        const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text-muted');
+        new Chart(chartEl, {
+            type: 'doughnut',
+            data: {
+                labels: {{ macro_chart_labels|safe }},
+                datasets: [{
+                    data: {{ macro_chart_data|safe }},
+                    backgroundColor: ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444', '#a78bfa']
+                }]
+            },
+            options: { plugins: { legend: { position: 'bottom', labels: { color: textColor } } } }
+        });
+    }
+
+    const select = document.getElementById('exportStudent');
+    if (select) {
+        const pdfBtn = document.getElementById('pdfExportBtn');
+        const excelBtn = document.getElementById('excelExportBtn');
+        select.addEventListener('change', function() {
+            const id = select.value;
+            pdfBtn.href = '{% url "export_bmi_pdf" %}?student_id=' + id;
+            excelBtn.href = '{% url "export_food_log" %}?student_id=' + id;
+        });
+    }
+});
+</script>
+{% endblock %}

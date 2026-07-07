@@ -1,0 +1,134 @@
+{% extends 'base_app.html' %}
+{% block title %}Audit Trail - NutriMate{% endblock %}
+
+{% block app_content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <span class="eyebrow"><i class="bi bi-journal-text"></i> Administration</span>
+        <h2 class="fw-800 mt-3 mb-0">Audit Trail</h2>
+        <p class="text-muted-2 mb-0">Organized system activity for admin review - {{ total_shown }} entries shown</p>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    {% for card in summary_cards %}
+    <div class="col-sm-6 col-xl">
+        <a href="?category={{ card.key }}" class="text-decoration-none" style="color: inherit;">
+            <div class="card-panel card-panel-pad h-100 {% if category_filter == card.key %}border-brand{% endif %}">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div>
+                        <div class="text-muted-2 small">{{ card.label }}</div>
+                        <div class="fs-3 fw-800">{{ card.count }}</div>
+                    </div>
+                    <div class="stat-icon mb-0" style="--accent:#3b82f6;"><i class="bi bi-{{ card.icon }}"></i></div>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="card-panel card-panel-pad mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="field-label">Category</label>
+            <select name="category" class="form-select">
+                <option value="">All categories</option>
+                {% for card in summary_cards %}
+                <option value="{{ card.key }}" {% if category_filter == card.key %}selected{% endif %}>{{ card.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="field-label">Action</label>
+            <input type="text" name="action" class="form-control" value="{{ action_filter }}" list="auditActions" placeholder="Search action">
+            <datalist id="auditActions">
+                {% for action in action_types %}
+                <option value="{{ action }}"></option>
+                {% endfor %}
+            </datalist>
+        </div>
+        <div class="col-md-2">
+            <label class="field-label">User</label>
+            <input type="text" name="user" class="form-control" value="{{ user_filter }}" placeholder="Username or name">
+        </div>
+        <div class="col-md-2">
+            <label class="field-label">Target</label>
+            <input type="text" name="target" class="form-control" value="{{ target_filter }}" placeholder="Model or ID">
+        </div>
+        <div class="col-md-2">
+            <label class="field-label">Date</label>
+            <input type="date" name="date" class="form-control" value="{{ date_filter }}">
+        </div>
+        <div class="col-12 d-flex gap-2 justify-content-end">
+            <button type="submit" class="btn btn-brand">Apply Filters</button>
+            <a href="{% url 'admin_panel:audit_trail' %}" class="btn btn-outline-brand">Clear</a>
+        </div>
+    </form>
+</div>
+
+{% for day, day_logs in grouped_logs.items %}
+<div class="card-panel mb-4">
+    <div class="card-panel-pad pb-2 d-flex justify-content-between align-items-center">
+        <h3 class="section-title mb-0">{{ day }}</h3>
+        <span class="pill-badge status-muted">{{ day_logs|length }} events</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table-modern">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Category</th>
+                    <th>Activity</th>
+                    <th>Actor</th>
+                    <th>Target</th>
+                    <th>Details</th>
+                    <th>IP</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in day_logs %}
+                <tr>
+                    <td class="text-nowrap">{{ log.timestamp|time:"g:i A" }}</td>
+                    <td>
+                        <span class="pill-badge status-info">
+                            <i class="bi bi-{{ log.action_icon }} me-1"></i>{{ log.category_label }}
+                        </span>
+                    </td>
+                    <td>
+                        <strong>{{ log.action_label }}</strong>
+                        <div class="small text-muted-2">{{ log.action }}</div>
+                    </td>
+                    <td>{{ log.actor_name }}</td>
+                    <td>
+                        {% if log.model_name %}
+                        <strong>{{ log.model_name }}</strong>{% if log.object_id %}<span class="text-muted-2"> #{{ log.object_id }}</span>{% endif %}
+                        {% else %}
+                        <span class="text-muted-2">System</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if log.details_items %}
+                        <div class="audit-detail-list">
+                            {% for item in log.details_items %}
+                            <div><span class="text-muted-2">{{ item.key }}:</span> {{ item.value }}</div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <span class="text-muted-2">No extra details</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted-2">{{ log.ip_address|default:"--" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% empty %}
+<div class="card-panel card-panel-pad empty-state">
+    <i class="bi bi-journal-x fs-1 d-block"></i>
+    <p class="mb-0">No audit log entries match your filters.</p>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'base_app.html' %}
+{% block title %}Food Recognition - NutriMate{% endblock %}
+
+{% block app_content %}
+<span class="eyebrow"><i class="bi bi-camera2"></i> Health &amp; Nutrition</span>
+<h2 class="fw-800 mt-3 mb-1">Smart Food Recognition</h2>
+<p class="text-muted-2 mb-4">Upload a food photo to detect items and estimate calories. Confirm before saving to your meal log.</p>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card-panel card-panel-pad">
+            <h3 class="section-title mb-3">Upload Food Photo</h3>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="upload">
+                <div class="upload-drop mb-3">
+                    <i class="bi bi-cloud-arrow-up fs-2 d-block mb-2"></i>
+                    <input type="file" name="image" class="form-control" accept="image/jpeg,image/png,image/webp" required>
+                    <div class="form-text mt-2">JPEG, PNG, or WEBP &mdash; max 5 MB</div>
+                </div>
+                <button type="submit" class="btn btn-brand w-100 btn-icon-gap justify-content-center">
+                    <i class="bi bi-search"></i> Detect Food
+                </button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-6 mb-4">
+        <div class="card-panel card-panel-pad">
+            <h3 class="section-title mb-3">Recent Scans</h3>
+            {% for scan in recent %}
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom" style="border-color: var(--border) !important;">
+                <span class="text-muted-2">{{ scan.created_at|date:"M d, g:i A" }} &mdash; {{ scan.get_status_display }}</span>
+                <span class="pill-badge status-muted">{% widthratio scan.confidence 1 100 %}%</span>
+            </div>
+            {% empty %}
+            <p class="text-muted-2 mb-0">No scans yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

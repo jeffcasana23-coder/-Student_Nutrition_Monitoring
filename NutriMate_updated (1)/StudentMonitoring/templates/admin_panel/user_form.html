@@ -1,0 +1,76 @@
+{% extends 'base_app.html' %}
+{% block title %}{% if mode == 'create' %}Add {% if role == 'student' %}Student{% else %}Counselor{% endif %}{% else %}Edit Account{% endif %} - NutriMate{% endblock %}
+
+{% block app_content %}
+<p class="small mb-2"><a href="{% url 'admin_panel:user_list' %}?role={{ role }}">&larr; Manage Users</a></p>
+<span class="eyebrow"><i class="bi bi-person-gear"></i> {% if role == 'student' %}Student{% else %}Guidance Counselor{% endif %} Account</span>
+<h2 class="fw-800 mt-3 mb-1">
+    {% if mode == 'create' %}Add {% if role == 'student' %}Student{% else %}Counselor{% endif %}
+    {% else %}{{ target.get_full_name|default:target.username }}{% endif %}
+</h2>
+<p class="text-muted-2 mb-4">
+    {% if mode == 'create' %}This creates the login account and profile in one step.
+    {% else %}Editing account details and profile information.{% endif %}
+</p>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card-panel card-panel-pad h-100">
+            <h3 class="section-title mb-3">Account</h3>
+            <form method="post" novalidate id="accountForm">
+                {% csrf_token %}
+                {% for field in user_form %}
+                <div class="mb-3">
+                    <label for="{{ field.id_for_label }}" class="field-label">{{ field.label }}</label>
+                    {% if field.name == 'password1' or field.name == 'password2' or field.name == 'new_password1' or field.name == 'new_password2' %}
+                    <div class="password-field-wrap">
+                        {{ field }}
+                        <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    {% else %}
+                    {{ field }}
+                    {% endif %}
+                    {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}
+                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                </div>
+                {% endfor %}
+
+                <h3 class="section-title mb-3 mt-4">{% if role == 'student' %}Student Profile{% else %}Counselor Profile{% endif %}</h3>
+                {% for field in profile_form %}
+                <div class="mb-3">
+                    <label for="{{ field.id_for_label }}" class="field-label">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}
+                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                </div>
+                {% endfor %}
+
+                <button type="submit" class="btn btn-brand me-2">
+                    {% if mode == 'create' %}Create Account{% else %}Save Changes{% endif %}
+                </button>
+                <a href="{% url 'admin_panel:user_list' %}?role={{ role }}" class="btn btn-ghost">Cancel</a>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-6 mb-4">
+        <div class="card-panel card-panel-pad" style="border-left: 4px solid #3b82f6;">
+            <h3 class="section-title mb-2"><i class="bi bi-info-circle me-1"></i> Notes</h3>
+            <ul class="text-muted-2 small mb-0" style="padding-left: 1.1rem;">
+                {% if role == 'student' %}
+                <li>Student ID auto-generates as <code>STU-&lt;account id&gt;</code> if left blank.</li>
+                <li>Assigning a guidance counselor here is the same assignment counselors see on their "My Students" list.</li>
+                {% else %}
+                <li>Employee ID auto-generates as <code>GC-&lt;account id&gt;</code> if left blank.</li>
+                <li>Students stay assigned to this counselor until reassigned from the student's own edit page.</li>
+                {% endif %}
+                {% if mode == 'edit' %}
+                <li>Leave both password fields blank to keep the account's current password.</li>
+                <li>To suspend access without deleting any records, use <strong>Deactivate</strong> from the account list instead of editing here.</li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends 'base_app.html' %}
+{% load static %}
+{% load health_badges %}
+{% block title %}Health Devices - NutriMate{% endblock %}
+
+{% block app_content %}
+<span class="eyebrow"><i class="bi bi-bluetooth"></i> Health &amp; Nutrition</span>
+<h2 class="fw-800 mt-3 mb-3">Health Devices</h2>
+
+<div class="bt-live-card mb-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+        <div>
+            <h3 class="section-title mb-1"><i class="bi bi-bluetooth"></i> Pair a Real Device</h3>
+            <p class="text-muted-2 mb-0 small" style="max-width: 620px;">
+                Pair an actual Bluetooth LE device from this browser. Standard heart-rate devices can save
+                readings; other nearby BLE devices can be registered when the browser and device allow pairing.
+            </p>
+        </div>
+        <span class="pill-badge status-muted" id="liveStatusPill">Not connected</span>
+    </div>
+
+    <div class="row g-3 align-items-end mt-1">
+        <div class="col-md-5">
+            <label class="field-label" for="bluetoothPairMode">Pairing mode</label>
+            <select class="form-select" id="bluetoothPairMode">
+                <option value="heart_rate">Heart-rate device</option>
+                <option value="nearby">Nearby Bluetooth LE device</option>
+            </select>
+        </div>
+        <div class="col-md-7 d-flex align-items-center gap-2 flex-wrap">
+            <button type="button" class="btn btn-brand btn-icon-gap" id="btnConnectBluetooth">
+                <i class="bi bi-bluetooth"></i> Pair Device
+            </button>
+            <button type="button" class="btn btn-outline-brand d-none" id="btnDisconnectBluetooth">
+                Disconnect
+            </button>
+        </div>
+    </div>
+
+    <div class="alert alert-warning d-none mt-3 mb-0 small" id="bluetoothUnsupported">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        Your current browser does not support Web Bluetooth. Use Chrome, Edge, or Opera on desktop or
+        Android to connect a real device. This API is not available on iOS Safari.
+    </div>
+
+    <p class="text-muted-2 small mt-3 mb-0">
+        <i class="bi bi-info-circle me-1"></i>
+        Heart-rate readings use the standard Bluetooth LE Heart Rate service. Phones and many smart watches
+        may not appear because they often block direct browser pairing or require their own companion app.
+    </p>
+
+    <div class="d-none" id="liveDevicePanel">
+        <hr class="my-3">
+        <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+            <i class="bi bi-smartwatch fs-5" style="color: var(--brand-600);"></i>
+            <strong id="liveDeviceName">Bluetooth Device</strong>
+        </div>
+        <div class="bt-live-metrics">
+            <div>
+                <div class="bt-metric-value"><span id="liveHeartRate">--</span> <span class="fs-6 fw-normal text-muted-2">bpm</span></div>
+                <div class="bt-metric-label">Heart rate</div>
+            </div>
+            <div class="d-none" id="liveBatteryRow">
+                <div class="bt-metric-value"><span id="liveBatteryValue">--</span></div>
+                <div class="bt-metric-label">Battery</div>
+            </div>
+        </div>
+        <button type="button" class="btn btn-brand" id="btnSaveLiveReading">
+            <i class="bi bi-cloud-arrow-up me-1"></i> Save Device / Reading
+        </button>
+    </div>
+</div>
+
+<div class="card-panel card-panel-pad mb-4">
+    <h3 class="section-title mb-3">My Paired Devices</h3>
+    <div class="d-flex flex-column gap-2">
+        {% for device in devices %}
+        <div class="device-card">
+            <div class="device-icon"><i class="bi bi-smartwatch fs-5"></i></div>
+            <div class="flex-grow-1">
+                <strong>{{ device.name }}</strong>
+                <span class="pill-badge status-normal ms-1">Real device</span>
+                <div class="small text-muted-2">
+                    {{ device.get_device_type_display }}
+                    {% if device.last_sync %}&middot; Last paired {{ device.last_sync|timesince }} ago{% endif %}
+                </div>
+            </div>
+            <span class="text-muted-2 small">Use Pair Device above to reconnect.</span>
+        </div>
+        {% empty %}
+        <p class="text-muted-2 mb-0">No real devices paired yet. Use Pair Device to connect supported Bluetooth LE hardware.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="card-panel">
+    <div class="card-panel-pad pb-0"><h3 class="section-title">Recent Health Records</h3></div>
+    <div class="table-responsive">
+        <table class="table-modern">
+            <thead>
+                <tr><th>When</th><th>Weight</th><th>Steps</th><th>Heart Rate</th><th>Sleep</th><th>Source</th></tr>
+            </thead>
+            <tbody>
+                {% for r in recent_records %}
+                <tr>
+                    <td>{{ r.recorded_at|date:"M d, g:i A" }}</td>
+                    <td>{{ r.weight_kg|default:"--" }} kg</td>
+                    <td>{{ r.steps|default:"--" }}</td>
+                    <td>{{ r.heart_rate|default:"--" }}</td>
+                    <td>{{ r.sleep_hours|default:"--" }} hrs</td>
+                    <td><span class="pill-badge {{ r.source|source_badge_class }}">{{ r.source|source_badge_label }}</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-muted-2 text-center py-4">Pair a supported device to see health records.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    window.BLUETOOTH_LIVE_SYNC_URL = '{% url "bluetooth:live_sync" %}';
+</script>
+<script src="{% static 'js/bluetooth_live.js' %}"></script>
+{% endblock %}

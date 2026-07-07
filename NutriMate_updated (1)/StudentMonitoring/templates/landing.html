@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}NutriMate — Student Nutrition Monitoring{% endblock %}
+
+{% block topbar_extra %}
+<a href="#features" class="btn btn-ghost d-none d-md-inline-flex">Features</a>
+{% if not user.is_authenticated %}
+<a href="{% url 'accounts:login' %}" class="btn btn-brand btn-pill">Login</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<section class="py-5 py-lg-6" style="background: linear-gradient(180deg, var(--bg-alt), var(--bg));">
+    <div class="container px-4 py-4">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <span class="eyebrow"><i class="bi bi-stars"></i> Built for students</span>
+                <h1 class="display-4 fw-800 mt-3 mb-3" style="font-weight:800; letter-spacing:-0.03em;">
+                    Unlock your <span class="brand-text">Healthy</span><br>Lifestyle
+                </h1>
+                <p class="fs-5 text-muted-2 mb-4" style="max-width: 480px;">
+                    Personalized nutrition tracking designed for students — monitor BMI, log meals,
+                    and get smart dietary recommendations.
+                </p>
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'student_dashboard' %}" class="btn btn-brand btn-pill btn-lg btn-icon-gap">
+                        Go to Dashboard <i class="bi bi-arrow-right"></i>
+                    </a>
+                    {% else %}
+                    <a href="{% url 'accounts:register' %}" class="btn btn-brand btn-pill btn-lg btn-icon-gap">
+                        Get Started <i class="bi bi-rocket-takeoff"></i>
+                    </a>
+                    {% endif %}
+                    <a href="#features" class="fw-semibold text-decoration-none">See how it works &rarr;</a>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="position-relative mx-auto" style="max-width: 460px;">
+                    <div class="hero-photo-card">
+                        <svg viewBox="0 0 400 400" width="100%" height="100%" role="img" aria-label="Illustration of a balanced meal bowl">
+                            <defs>
+                                <radialGradient id="plateGrad" cx="50%" cy="45%" r="60%">
+                                    <stop offset="0%" stop-color="#f6faf4"/>
+                                    <stop offset="100%" stop-color="#dcefd7"/>
+                                </radialGradient>
+                            </defs>
+                            <rect width="400" height="400" fill="url(#plateGrad)"/>
+                            <circle cx="200" cy="200" r="150" fill="#ffffff" opacity="0.6"/>
+                            <circle cx="150" cy="150" r="46" fill="#22c55e"/>
+                            <circle cx="255" cy="130" r="34" fill="#f59e0b"/>
+                            <circle cx="270" cy="230" r="52" fill="#ef4444" opacity="0.9"/>
+                            <circle cx="150" cy="255" r="38" fill="#fde68a"/>
+                            <circle cx="205" cy="195" r="30" fill="#16a34a"/>
+                            <path d="M120 300 Q 200 340 280 300" stroke="#0f7f3a" stroke-width="6" fill="none" stroke-linecap="round"/>
+                            <circle cx="90" cy="110" r="6" fill="#22c55e"/>
+                            <circle cx="315" cy="180" r="5" fill="#f59e0b"/>
+                            <circle cx="90" cy="300" r="5" fill="#ef4444"/>
+                        </svg>
+                    </div>
+                    <div class="hero-floating-card" style="top: 8%; left: -8%;">
+                        <div class="stat-icon" style="--accent:#3b82f6; margin-bottom:0;"><i class="bi bi-bar-chart-fill"></i></div>
+                        <div>
+                            <div class="fw-bold small">BMI Tracked</div>
+                            <div class="text-muted-2" style="font-size:.78rem;">Updated today</div>
+                        </div>
+                    </div>
+                    <div class="hero-floating-card" style="bottom: 6%; right: -6%;">
+                        <div class="stat-icon" style="--accent:#22c55e; margin-bottom:0;"><i class="bi bi-fire"></i></div>
+                        <div>
+                            <div class="fw-bold small">Meals logged today</div>
+                            <div class="text-muted-2" style="font-size:.78rem;">Stay on track</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="features" class="py-5">
+    <div class="container px-4 py-5">
+        <div class="text-center mb-5">
+            <span class="eyebrow"><i class="bi bi-grid"></i> Everything in one place</span>
+            <h2 class="mt-3">A complete nutrition toolkit</h2>
+            <p class="text-muted-2 fs-5">Six connected tools that keep students, counselors, and admins on the same page.</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-tile">
+                    <div class="feature-icon"><i class="bi bi-activity fs-4"></i></div>
+                    <h5 class="fw-bold">BMI &amp; growth tracking</h5>
+                    <p class="text-muted-2 mb-0">Automatic BMI calculation with a clear underweight-to-obese gauge and trend history.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-tile">
+                    <div class="feature-icon"><i class="bi bi-camera2 fs-4"></i></div>
+                    <h5 class="fw-bold">Snap-and-log meals</h5>
+                    <p class="text-muted-2 mb-0">Photograph a meal and get an instant estimate of calories and macronutrients.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-tile">
+                    <div class="feature-icon"><i class="bi bi-lightbulb fs-4"></i></div>
+                    <h5 class="fw-bold">Smart recommendations</h5>
+                    <p class="text-muted-2 mb-0">Daily calorie, protein, and hydration targets tailored to each student's profile.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-tile">
+                    <div class="feature-icon"><i class="bi bi-bluetooth fs-4"></i></div>
+                    <h5 class="fw-bold">Wearable device sync</h5>
+                    <p class="text-muted-2 mb-0">Pull in steps, heart rate, and sleep from a connected fitness band or smartwatch.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-tile">
+                    <div class="feature-icon"><i class="bi bi-people fs-4"></i></div>
+                    <h5 class="fw-bold">Guidance &amp; consultations</h5>
+                    <p class="text-muted-2 mb-0">Counselors can flag at-risk students, schedule consultations, and log notes.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-tile">
+                    <div class="feature-icon"><i class="bi bi-shield-check fs-4"></i></div>
+                    <h5 class="fw-bold">Built-in reporting</h5>
+                    <p class="text-muted-2 mb-0">Exportable BMI and nutrition reports for students, counselors, and administrators.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5" style="background: var(--bg-alt);">
+    <div class="container px-4 py-4">
+        <div class="row text-center g-4">
+            <div class="col-6 col-md-3">
+                <div class="stat-mini-value brand-text" style="font-size:2.1rem; font-weight:800;">4</div>
+                <div class="text-muted-2 small text-uppercase fw-bold">Connected roles</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-mini-value brand-text" style="font-size:2.1rem; font-weight:800;">24/7</div>
+                <div class="text-muted-2 small text-uppercase fw-bold">Health tracking</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-mini-value brand-text" style="font-size:2.1rem; font-weight:800;">6</div>
+                <div class="text-muted-2 small text-uppercase fw-bold">Core modules</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-mini-value brand-text" style="font-size:2.1rem; font-weight:800;">100%</div>
+                <div class="text-muted-2 small text-uppercase fw-bold">DepEd K-12 aligned</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container px-4 py-5">
+        <div class="bmi-hero-panel text-center mx-auto" style="max-width: 720px;">
+            <span class="eyebrow" style="background:rgba(34,197,94,.15); color:#86efac; border-color:rgba(34,197,94,.3);"><i class="bi bi-heart-pulse"></i> Ready when you are</span>
+            <h2 class="mt-3 mb-3" style="color:#eafaf0;">Start your health journey today</h2>
+            <p class="mb-4" style="color:#bcd6c1;">Create a free student account and get your first BMI reading and recommendations in minutes.</p>
+            {% if user.is_authenticated %}
+            <a href="{% url 'student_dashboard' %}" class="btn btn-brand btn-pill btn-lg">Go to Dashboard</a>
+            {% else %}
+            <a href="{% url 'accounts:register' %}" class="btn btn-brand btn-pill btn-lg">Create your account</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+{% include 'includes/chatbot_widget.html' %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    window.CHATBOT_ASK_URL = '{% url "assistant:ask" %}';
+</script>
+<script src="{% static 'js/chatbot.js' %}"></script>
+{% endblock %}

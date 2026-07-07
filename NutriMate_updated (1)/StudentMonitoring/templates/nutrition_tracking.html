@@ -1,0 +1,173 @@
+{% extends 'base_app.html' %}
+{% block title %}Nutrition Log - NutriMate{% endblock %}
+
+{% block app_content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+    <div>
+        <span class="eyebrow"><i class="bi bi-clipboard2-pulse"></i> Modern Health Tracking</span>
+        <h2 class="fw-800 mt-3 mb-0">Nutrition Log</h2>
+        <p class="text-muted-2 mb-0">Log meals, track macros, and monitor hydration in one place.</p>
+    </div>
+    <a href="{% url 'food_recognition' %}" class="btn btn-outline-brand btn-sm btn-icon-gap">
+        <i class="bi bi-camera2"></i> Scan Food
+    </a>
+</div>
+
+<div class="nutrition-hub-stats mt-4">
+    <div class="nutrition-stat-card">
+        <div class="value brand-text">{{ daily_record.total_calories }}</div>
+        <div class="label">Calories Today</div>
+    </div>
+    <div class="nutrition-stat-card">
+        <div class="value" style="color:#3b82f6;">{{ daily_record.meal_count }}</div>
+        <div class="label">Meals Logged</div>
+    </div>
+    <div class="nutrition-stat-card">
+        <div class="value" style="color:#38bdf8;">{{ daily_record.water_ml }} ml</div>
+        <div class="label">Water Intake</div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card-panel card-panel-pad mb-4">
+            <h3 class="section-title mb-3"><i class="bi bi-plus-circle me-1 brand-text"></i> Log a Meal</h3>
+            {% if meal_form.errors %}
+            <div class="alert alert-danger small">
+                {% for error in meal_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                {% for field in meal_form %}
+                    {% for error in field.errors %}<div>{{ field.label }}: {{ error }}</div>{% endfor %}
+                {% endfor %}
+            </div>
+            {% endif %}
+            <form method="post" id="mealLogForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="log_meal">
+                <div class="mb-3">
+                    <label class="field-label">Meal Type</label>
+                    {{ meal_form.meal_type }}
+                </div>
+                <div class="mb-3">
+                    <label class="field-label">Quick Pick from Database</label>
+                    {{ meal_form.food }}
+                    <div class="form-text">Select a food to auto-fill nutrition details.</div>
+                </div>
+                <div class="mb-3">
+                    <label class="field-label">Food Name</label>
+                    {{ meal_form.food_name }}
+                    {% if meal_form.food_name.errors %}<div class="text-danger small mt-1">{{ meal_form.food_name.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="field-label">Food Group</label>
+                        {{ meal_form.food_group }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="field-label">Serving Size</label>
+                        {{ meal_form.serving_size }}
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="field-label">Calories (kcal)</label>
+                    {{ meal_form.calories }}
+                    {% if meal_form.calories.errors %}<div class="text-danger small mt-1">{{ meal_form.calories.errors.0 }}</div>{% endif %}
+                </div>
+                <button type="submit" class="btn btn-brand w-100">Log Meal</button>
+            </form>
+        </div>
+
+        <div class="card-panel card-panel-pad">
+            <h3 class="section-title mb-3"><i class="bi bi-droplet me-1" style="color:#3b82f6;"></i> Hydration</h3>
+            <form method="post" class="row g-2 align-items-end">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="log_water">
+                <div class="col-8">
+                    <label class="field-label">Amount (ml)</label>
+                    {{ water_form.amount_ml }}
+                    {% if water_form.amount_ml.errors %}<div class="text-danger small mt-1">{{ water_form.amount_ml.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="col-4">
+                    <button type="submit" class="btn btn-outline-brand w-100">Add</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card-panel card-panel-pad h-100">
+            <h3 class="section-title mb-3">Today's Food Log</h3>
+            {% for meal in todays_meals %}
+            <div class="d-flex justify-content-between align-items-start py-3 border-bottom" style="border-color: var(--border) !important;">
+                <div>
+                    <span class="pill-badge status-info me-1">{{ meal.get_meal_type_display }}</span>
+                    <strong>{{ meal.food_name }}</strong>
+                    {% if meal.source == 'ai' %}<span class="pill-badge status-muted ms-1">AI Scan</span>{% endif %}
+                    <div class="small text-muted-2">{{ meal.serving_size|default:"1 serving" }}{% if meal.food_group %} · {{ meal.food_group }}{% endif %}</div>
+                </div>
+                <strong class="text-nowrap ms-2">{{ meal.calories }} kcal</strong>
+            </div>
+            {% empty %}
+            <div class="empty-state py-4">
+                <i class="bi bi-egg-fried fs-2 d-block mb-2"></i>
+                <p class="mb-0">No meals logged today. Start tracking your nutrition!</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="card-panel card-panel-pad">
+    <h3 class="section-title mb-3">Weekly Calorie Trend</h3>
+    <div class="chart-wrap">
+        <canvas id="nutritionChart"></canvas>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const FOOD_LOOKUP = {{ food_lookup|safe }};
+
+document.addEventListener('DOMContentLoaded', function() {
+    const foodSelect = document.getElementById('id_food');
+    if (foodSelect) {
+        foodSelect.addEventListener('change', function() {
+            const data = FOOD_LOOKUP[this.value];
+            if (!data) return;
+            const setVal = (id, val) => { const el = document.getElementById(id); if (el && val) el.value = val; };
+            setVal('id_food_name', data.name);
+            setVal('id_food_group', data.food_group);
+            setVal('id_calories', data.calories);
+            setVal('id_serving_size', data.serving_size);
+        });
+    }
+
+    const ctx = document.getElementById('nutritionChart').getContext('2d');
+    const gridColor = getComputedStyle(document.documentElement).getPropertyValue('--border');
+    const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text-muted');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: {{ week_labels|safe }},
+            datasets: [{
+                label: 'Calories',
+                data: {{ week_data|safe }},
+                backgroundColor: 'rgba(34, 197, 94, 0.55)',
+                borderColor: '#16a34a',
+                borderWidth: 1,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } },
+                x: { grid: { display: false }, ticks: { color: textColor } }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

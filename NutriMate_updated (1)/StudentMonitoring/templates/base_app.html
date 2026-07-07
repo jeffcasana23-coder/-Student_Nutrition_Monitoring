@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block topbar_extra %}
+<button class="btn btn-ghost mobile-menu-btn" onclick="toggleSidebar()" aria-label="Open menu">
+    <i class="bi bi-list fs-4"></i>
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+    {% include 'partials/sidebar.html' %}
+    <main class="app-main">
+        <div class="app-main-inner">
+            {% block app_content %}{% endblock %}
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}

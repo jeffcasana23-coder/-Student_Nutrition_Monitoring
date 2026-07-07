@@ -1,0 +1,21 @@
+Django>=4.2,<7.0
+django-crispy-forms>=2.0
+crispy-bootstrap5>=0.7
+Pillow>=10.0
+cryptography>=41.0
+reportlab>=4.0
+openpyxl>=3.1
+django-recaptcha>=3.0
+
+# --- Production serving ---
+gunicorn>=21.2
+whitenoise>=6.6
+dj-database-url>=2.1
+
+# --- Optional: higher-accuracy face login ---
+# face_service.py already falls back to a lightweight built-in matcher when
+# this isn't installed, so it is NOT required for face login/register to work.
+# Installing face_recognition pulls in dlib, which needs cmake and a C++
+# compiler toolchain to build — skip it on constrained deploy targets unless
+# you specifically need the higher-accuracy matcher.
+# face_recognition>=1.3

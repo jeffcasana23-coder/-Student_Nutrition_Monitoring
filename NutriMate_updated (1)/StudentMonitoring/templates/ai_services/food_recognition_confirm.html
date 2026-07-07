@@ -1,0 +1,68 @@
+{% extends 'base_app.html' %}
+{% block title %}Confirm Detection - NutriMate{% endblock %}
+
+{% block app_content %}
+<span class="eyebrow"><i class="bi bi-check2-square"></i> Food Scan</span>
+<h2 class="fw-800 mt-3 mb-1">Confirm Detected Food</h2>
+<p class="text-muted-2 mb-4">Choose the closest match from your scan before saving it to your meal log.</p>
+
+<div class="row">
+    <div class="col-lg-5 mb-4">
+        {% if recognition.image %}
+        <img src="{{ recognition.image.url }}" alt="Uploaded food" class="img-fluid rounded-3 border" style="border-color: var(--border) !important;">
+        {% endif %}
+    </div>
+    <div class="col-lg-7 mb-4">
+        <div class="card-panel card-panel-pad">
+            {% if items %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="confirm">
+                <input type="hidden" name="recognition_id" value="{{ recognition.pk }}">
+                <div class="mb-3">
+                    <label class="field-label">Meal Type</label>
+                    <select name="meal_type" class="form-select">
+                        <option value="breakfast">Breakfast</option>
+                        <option value="lunch" selected>Lunch</option>
+                        <option value="dinner">Dinner</option>
+                        <option value="snack">Snack</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    {% for item in items %}
+                    <label class="d-block rounded-3 border p-3 mb-2" style="border-color: var(--border) !important; background: var(--surface-2);">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                            <span class="d-flex align-items-center gap-2">
+                                <input class="form-check-input mt-0" type="radio" name="selected_item" value="{{ forloop.counter0 }}" {% if forloop.first %}checked{% endif %}>
+                                <strong>{{ item.name|title }}</strong>
+                            </span>
+                            <span class="pill-badge status-normal">{{ item.confidence_pct }}% match</span>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-2">
+                                <label class="field-label small">Calories</label>
+                                <input type="number" name="calories_{{ forloop.counter0 }}" class="form-control" value="{{ item.calories }}">
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label class="field-label small">Food Group</label>
+                                <input type="text" class="form-control" value="{{ item.food_group }}" readonly>
+                            </div>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="btn btn-brand me-2">Save to Nutrition Log</button>
+            </form>
+            {% else %}
+            <p class="text-muted-2">No food detected. Try another photo.</p>
+            {% endif %}
+            <form method="post" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="reject">
+                <input type="hidden" name="recognition_id" value="{{ recognition.pk }}">
+                <button type="submit" class="btn btn-ghost">Discard</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

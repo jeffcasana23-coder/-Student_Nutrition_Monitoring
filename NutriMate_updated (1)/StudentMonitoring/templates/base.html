@@ -1,0 +1,89 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}NutriMate{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <script>
+        (function () {
+            var saved = localStorage.getItem('nutrimate-theme');
+            document.documentElement.setAttribute('data-theme', saved || 'light');
+        })();
+    </script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="{% url 'landing' %}">
+        <span class="brand-mark">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13H2a10 10 0 0 0 10 10z"></path><path d="M11 20v-9"></path><path d="M11 11C11 5 15 2 20 2c0 5-3 9-9 9z"></path></svg>
+        </span>
+        <span>Nutri<span class="brand-nutri">Mate</span></span>
+    </a>
+    <div class="d-flex align-items-center gap-2">
+        {% block topbar_extra %}{% endblock %}
+        {% if user.is_authenticated %}
+        <div class="dropdown">
+            <button class="btn btn-ghost notif-bell position-relative" type="button" data-bs-toggle="dropdown" aria-label="Notifications">
+                <i class="bi bi-bell fs-5"></i>
+                {% if unread_notification_count %}
+                <span class="badge-dot">{{ unread_notification_count }}</span>
+                {% endif %}
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0 notif-dropdown">
+                <li class="d-flex justify-content-between align-items-center px-2 pb-2">
+                    <strong class="small">Notifications</strong>
+                    <a href="{% url 'notifications:center' %}" class="small">View all</a>
+                </li>
+                {% for n in recent_notifications %}
+                <li>
+                    <a class="dropdown-item notif-item {% if not n.is_read %}unread{% endif %}" href="{% url 'notifications:center' %}">
+                        <div class="small fw-semibold">{{ n.title }}</div>
+                        <div class="text-muted-2 small">{{ n.created_at|timesince }} ago</div>
+                    </a>
+                </li>
+                {% empty %}
+                <li><span class="dropdown-item-text text-muted-2 small">You're all caught up.</span></li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        <button class="theme-toggle" onclick="toggleDarkMode()" aria-label="Toggle theme">
+            <span class="dot" data-theme-icon><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></span>
+            <span data-theme-label>Dark</span>
+        </button>
+        {% if user.is_authenticated %}
+        <div class="user-chip d-none d-md-flex">
+            <div class="avatar-circle sm">{{ user.get_full_name|default:user.username|first|upper }}</div>
+            <span class="small fw-semibold">{{ user.get_full_name|default:user.username }}</span>
+        </div>
+        <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-soft-danger btn-sm btn-pill">Logout</button>
+        </form>
+        {% endif %}
+    </div>
+</header>
+
+{% include 'partials/alert_banner.html' %}
+{% block content %}{% endblock %}
+
+{% block footer %}
+<footer class="site-footer text-center">
+    &copy; {% now "Y" %} NutriMate — Student Nutrition Monitoring. Built for students.
+</footer>
+{% endblock %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'js/app.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

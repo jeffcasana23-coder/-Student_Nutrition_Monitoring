@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Face Login - NutriMate{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="face-auth-shell">
+    <div class="face-auth-card">
+        <div class="text-center mb-4">
+            <div class="stat-icon mx-auto face-auth-icon"><i class="bi bi-camera fs-4"></i></div>
+            <h3 class="fw-800 mt-2 mb-1">Face Login</h3>
+            <p class="text-muted-2">Look at the camera and capture your face to sign in.</p>
+        </div>
+        <form method="post" id="faceLoginForm" autocomplete="off">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="field-label" for="{{ form.username.id_for_label }}">Username</label>
+                {{ form.username }}
+            </div>
+            <div class="face-scanner is-loading" id="faceScanner">
+                <video id="webcam" autoplay muted playsinline></video>
+                <div class="scanner-frame" aria-hidden="true">
+                    <span class="scanner-corner top-left"></span>
+                    <span class="scanner-corner top-right"></span>
+                    <span class="scanner-corner bottom-left"></span>
+                    <span class="scanner-corner bottom-right"></span>
+                    <span class="scanner-line"></span>
+                </div>
+                <div class="scanner-status">
+                    <span class="scanner-dot"></span>
+                    <span id="scannerStatus">Starting camera...</span>
+                </div>
+            </div>
+            <div class="face-scan-guidance" id="scannerGuidance">
+                Keep your face centered inside the frame.
+            </div>
+            <button type="button" class="btn btn-brand w-100 btn-icon-gap justify-content-center mb-2" id="captureBtn" disabled>
+                <span class="spinner-border spinner-border-sm d-none" id="captureSpinner" aria-hidden="true"></span>
+                <i class="bi bi-camera-fill" id="captureIcon"></i>
+                <span id="captureLabel">Capture &amp; Login</span>
+            </button>
+            <a href="{% url 'accounts:login' %}" class="btn btn-ghost w-100">Use password instead</a>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/webcam.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async function() {
+    const video = document.getElementById('webcam');
+    const form = document.getElementById('faceLoginForm');
+    const scanner = document.getElementById('faceScanner');
+    const status = document.getElementById('scannerStatus');
+    const guidance = document.getElementById('scannerGuidance');
+    const captureBtn = document.getElementById('captureBtn');
+    const captureSpinner = document.getElementById('captureSpinner');
+    const captureIcon = document.getElementById('captureIcon');
+    const captureLabel = document.getElementById('captureLabel');
+    let stream = null;
+
+    function setScannerState(state, message, helper) {
+        scanner.classList.remove('is-loading', 'is-ready', 'is-submitting', 'is-error');
+        scanner.classList.add('is-' + state);
+        status.textContent = message;
+        if (helper) guidance.textContent = helper;
+    }
+
+    try {
+        stream = await startWebcam(video);
+        setScannerState('ready', 'Scanning face...', 'Hold still and keep your face centered.');
+        captureBtn.disabled = false;
+    } catch (e) {
+        setScannerState('error', 'Camera unavailable', 'Allow camera access, then refresh this page.');
+        showToast(getWebcamErrorMessage(e), 'warning');
+    }
+    captureBtn.addEventListener('click', function() {
+        if (!stream) return;
+        captureBtn.disabled = true;
+        captureSpinner.classList.remove('d-none');
+        captureIcon.classList.add('d-none');
+        captureLabel.textContent = 'Verifying...';
+        setScannerState('submitting', 'Verifying face...', 'Please keep this page open while we sign you in.');
+        appendCapture(form, captureFrame(video), 'captures', true);
+        form.submit();
+    });
+    window.addEventListener('beforeunload', function() { stopWebcam(stream); });
+});
+</script>
+{% endblock %}

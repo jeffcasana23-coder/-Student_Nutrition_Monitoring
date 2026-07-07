@@ -1,0 +1,71 @@
+{% extends 'base_app.html' %}
+{% block title %}Notifications - NutriMate{% endblock %}
+
+{% block app_content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+    <div>
+        <span class="eyebrow"><i class="bi bi-bell"></i> Account</span>
+        <h2 class="fw-800 mt-3 mb-0">Notifications</h2>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'notifications:settings' %}" class="btn btn-outline-brand btn-sm">Reminder Settings</a>
+        {% if unread_count %}
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="mark_all_read">
+            <button type="submit" class="btn btn-brand btn-sm">Mark all read</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+{% if user.role == 'student' and pending_consultations %}
+<div class="card-panel card-panel-pad mt-4 mb-4">
+    <h3 class="section-title mb-3"><i class="bi bi-chat-left-text me-1"></i> Respond to Your Counselor</h3>
+    <p class="text-muted-2 small mb-3">Reply to a scheduled consultation. Your counselor will be notified immediately.</p>
+    {% for c in pending_consultations %}
+    <div class="border rounded-3 p-3 mb-3" style="border-color: var(--border) !important;">
+        <strong>{{ c.scheduled_at|date:"M d, Y at g:i A" }}</strong>
+        <span class="text-muted-2 small"> — {{ c.topic|default:"Consultation" }} with {{ c.counselor.user.get_full_name }}</span>
+        <form method="post" class="mt-2">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="respond_consultation">
+            <input type="hidden" name="consultation_id" value="{{ c.pk }}">
+            {{ response_form.response }}
+            <button type="submit" class="btn btn-sm btn-brand mt-2">Send Response to Counselor</button>
+        </form>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="card-panel mt-4">
+    {% for n in notifications %}
+    <div class="d-flex justify-content-between align-items-start card-panel-pad border-bottom {% if not n.is_read %}notif-item unread{% endif %}" style="border-color: var(--border) !important;">
+        <div>
+            <span class="pill-badge status-muted me-1">{{ n.get_notification_type_display }}</span>
+            <strong>{{ n.title }}</strong>
+            <p class="mb-1 small mt-1">{{ n.message }}</p>
+            <small class="text-muted-2">{{ n.created_at|date:"M d, Y g:i A" }}</small>
+        </div>
+        {% if not n.is_read %}
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="mark_read">
+            <input type="hidden" name="notification_id" value="{{ n.pk }}">
+            <button type="submit" class="btn btn-outline-brand btn-sm">Mark read</button>
+        </form>
+        {% endif %}
+    </div>
+    {% empty %}
+    <div class="empty-state">
+        <i class="bi bi-bell-slash fs-1 d-block"></i>
+        {% if user.role == 'counselor' %}
+        No student responses or new student registrations yet.
+        {% else %}
+        No notifications yet.
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

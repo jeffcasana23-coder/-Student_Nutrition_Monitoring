@@ -1,0 +1,10 @@
+<div class="col-md-4 mb-4">
+    <div class="stat-card" style="--accent: {{ hex }};">
+        <div class="stat-icon">
+            <i class="bi bi-{{ icon|default:'graph-up' }} fs-5"></i>
+        </div>
+        <div class="stat-label">{{ title }}</div>
+        <div class="stat-value">{{ value|default:'0' }}</div>
+        {% if subtitle %}<div class="stat-sub">{{ subtitle }}</div>{% endif %}
+    </div>
+</div>

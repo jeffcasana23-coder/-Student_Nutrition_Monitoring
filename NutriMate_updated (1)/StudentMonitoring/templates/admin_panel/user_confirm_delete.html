@@ -1,0 +1,34 @@
+{% extends 'base_app.html' %}
+{% block title %}Delete Account - NutriMate{% endblock %}
+
+{% block app_content %}
+<p class="small mb-2"><a href="{% url 'admin_panel:user_list' %}?role={{ target.role }}">&larr; Manage Users</a></p>
+<span class="eyebrow"><i class="bi bi-exclamation-triangle"></i> Permanent action</span>
+<h2 class="fw-800 mt-3 mb-1">Delete {{ target.get_full_name|default:target.username }}?</h2>
+
+<div class="card-panel card-panel-pad mt-3" style="max-width: 620px; border-left: 4px solid #ef4444;">
+    <p class="mb-2">
+        This permanently deletes the login account for <strong>{{ target.username }}</strong>
+        ({{ target.get_role_display }}) and everything tied to it —
+        {% if target.role == 'student' %}
+        health records, meal logs, BMI/weight history, bluetooth devices, guidance notes, consultations, and alerts.
+        {% else %}
+        their guidance notes, consultations, and student assignments (assigned students become unassigned, not deleted).
+        {% endif %}
+    </p>
+    <p class="text-muted-2 small mb-4">
+        This can't be undone. If you just want to suspend access, go back and use
+        <strong>Deactivate</strong> instead — it keeps every record intact.
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label class="field-label">Type <code>{{ target.username }}</code> to confirm</label>
+            <input type="text" name="confirm_username" class="form-control" autocomplete="off" required>
+        </div>
+        <button type="submit" class="btn btn-danger">Permanently Delete</button>
+        <a href="{% url 'admin_panel:user_list' %}?role={{ target.role }}" class="btn btn-ghost">Cancel</a>
+    </form>
+</div>
+{% endblock %}
